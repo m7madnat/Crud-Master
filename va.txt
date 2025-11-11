@@ -1,0 +1,81 @@
+mac terminal :
+vagrant ssh inventory
+
+inside the vm to connect to billing for example:
+```ssh vagrant@10.0.0.68 ```
+
+to disable dns:
+```sudo nano /etc/ssh/ssh_config.d/vagrant.conf```
+
+to check host name from mac term:
+```vagrant ssh inventory -c "hostname -I"```
+
+make auto sync from mac to vm and vm to mac:
+```vagrant rsync-auto```
+
+```
+http://localhost:15672
+user: app
+pass: app_pass
+```
+crud:
+create:
+
+curl -s -X POST http://10.0.0.69:8080/api/movies -d 'title=troy&description=xz'
+curl -s -X POST http://10.0.0.69:8080/api/movies -d 'title=fast&description=he'
+
+curl -X POST http://127.0.0.1:8080/api/movies \
+-d 'title=Troy&description=history movie'
+
+get:
+curl http://127.0.0.1:8080/api/movies
+
+get with id:
+curl http://127.0.0.1:8080/api/movies/1
+
+delete all:
+curl -X DELETE http://127.0.0.1:8080/api/movies
+
+delete one:
+curl -X DELETE http://127.0.0.1:8080/api/movies/1
+
+    
+update:
+curl -X POST http://127.0.0.1:8080/api/movies/3 \
+-d 'description=Updated'
+
+
+PGPASSWORD=movies_pass \        # PostgreSQL password
+psql \                           # CLI client to run SQL commands
+  -h 127.0.0.1 \                 # Host: the DB is inside the same VM (localhost)
+  -U movies_user \               # Username used to connect
+  -d movies \                    # Database name
+  -c "\dt"                       # Command: list all tables in the DB
+
+
+
+check the tables inside the inv:
+PGPASSWORD=movies_pass psql -h 127.0.0.1 -U movies_user -d movies -c "\dt"
+
+check what inside specfic table:
+PGPASSWORD=movies_pass psql -h 127.0.0.1 -U movies_user -d movies -c "TABLE movies;"
+
+check the tables inside the billing:
+PGPASSWORD=billing_pass psql -h 127.0.0.1 -U billing_user -d orders -c "\dt"
+
+check what inside specfic table:
+PGPASSWORD=billing_pass psql -h 127.0.0.1 -U billing_user -d orders -c "TABLE orders;"
+
+
+to setup the pm2 :
+
+-vagrant ssh inventory
+ cd /opt/inventory-app
+-pm2 start server.js --name inventory
+sudo pm2 startup
+sudo env PATH=$PATH:/usr/bin pm2 startup systemd -u vagrant --hp /home/vagrant
+pm2 save
+pm2 list
+sudo reboot
+
+after that we check `pm2 list`if its work

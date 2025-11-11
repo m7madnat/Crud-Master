@@ -1,0 +1,78 @@
+restart the gateway:
+vagrant ssh gateway -c "pm2 restart gateway --update-env"
+
+
+check if the gateway work :
+curl -s http://10.0.0.69:8080/health
+
+check if the inventory work via gateway:
+curl -i http://10.0.0.69:8080/api/movies
+curl -s http://10.0.0.69:8080/api/movies | jq
+get movie:
+curl -s http://10.0.0.69:8080/api/movies/5 | jq
+
+update:
+curl -s -X PUT -H 'Content-Type: application/json' \
+  -d '{"description":"Updated movie"}' \
+  http://10.0.0.69:8080/api/movies/5 | jq
+
+delete all movies:
+curl -s -X DELETE http://10.0.0.69:8080/api/movies | jq
+
+
+
+
+turn the pm2:
+pm2 start server.js --name inventory --cwd /opt/inventory-app --update-env
+pm2 save
+
+
+turn off:
+vagrant ssh inventory
+pm2 delete all || true
+pm2 kill
+cd /opt/inventory-app
+node server.js
+
+
+
+delete the data of billing:
+PGPASSWORD=billing_pass psql -h 127.0.0.1 -U billing_user -d orders -c "DELETE FROM orders;"
+
+check about billing:
+vagrant ssh billing -c "sudo systemctl is-active rabbitmq-server"  # active
+
+orders table:
+vagrant ssh billing -c "PGPASSWORD=billing_pass psql -h 127.0.0.1 -U billing_user -d orders -c '\dt'"
+
+
+curl -s -d 'user_id=22&number_of_items=1&total_amount=99' \
+  http://10.0.0.69:8080/api/billing
+
+Check billing data:
+vagrant ssh billing -c "PGPASSWORD=billing_pass psql -h 127.0.0.1 -U billing_user -d orders -c 'SELECT * FROM orders ORDER BY id DESC;'"
+
+
+
+
+to test the rabbitmq:
+first turning off the billing:
+    vagrant ssh billing -c "pm2 stop billing || true && pm2 list" 
+
+test to check if the queue work:
+for i in 1 2 3; do
+  curl -s -d "user_id=30$i&number_of_items=2&total_amount=45" http://10.0.0.69:8080/api/billing
+  echo
+done
+
+here we are checking the billing queue:
+vagrant ssh billing -c "sudo rabbitmqctl list_queues name messages_ready messages_unacknowledged"
+vagrant ssh billing -c "PGPASSWORD=billing_pass psql -h 127.0.0.1 -U billing_user -d orders -c 'SELECT COUNT(*) FROM orders;'"
+
+turn on the billing:
+vagrant ssh billing -c "pm2 start billing && sleep 2 && pm2 logs billing --lines 50"
+
+
+
+open the docs swagger:
+http://localhost:8080/docs/

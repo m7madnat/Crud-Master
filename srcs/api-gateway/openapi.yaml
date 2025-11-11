@@ -1,0 +1,146 @@
+openapi: 3.0.3
+info:
+  title: CRUD Master Gateway API
+  version: 1.0.0
+  description: API Gateway that proxies /api/movies to Inventory and publishes /api/billing to RabbitMQ.
+servers:
+  - url: /
+paths:
+  /health:
+    get:
+      summary: Gateway health
+      responses:
+        '200': { description: OK }
+
+  /api/movies:
+    get:
+      summary: List movies
+      parameters:
+        - in: query
+          name: title
+          schema: { type: string }
+          description: Filter by title substring
+      responses:
+        '200':
+          description: Array of movies
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Movie' }
+    post:
+      summary: Create movie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewMovie' }
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/NewMovie' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Movie' }
+    delete:
+      summary: Delete all movies
+      responses:
+        '200': { description: Deleted count }
+
+  /api/movies/{id}:
+    get:
+      summary: Get movie by id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Movie
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Movie' }
+        '404': { description: Not found }
+    put:
+      summary: Update movie by id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateMovie' }
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/UpdateMovie' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Movie' }
+        '404': { description: Not found }
+    delete:
+      summary: Delete movie by id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Deleted }
+        '404': { description: Not found }
+
+  /api/billing:
+    post:
+      summary: Publish billing message to RabbitMQ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BillingRequest' }
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/BillingRequest' }
+      responses:
+        '200':
+          description: Queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: Message posted }
+                  queued: { type: boolean, example: true }
+        '400': { description: Empty body }
+        '503': { description: AMQP not ready }
+
+components:
+  schemas:
+    Movie:
+      type: object
+      properties:
+        id: { type: integer, example: 7 }
+        title: { type: string, example: Gladiator }
+        description: { type: string, example: Epic }
+    NewMovie:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        description: { type: string }
+    UpdateMovie:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+    BillingRequest:
+      type: object
+      required: [user_id, number_of_items, total_amount]
+      properties:
+        user_id: { type: integer, example: 3 }
+        number_of_items: { type: integer, example: 5 }
+        total_amount: { type: integer, example: 180 }
